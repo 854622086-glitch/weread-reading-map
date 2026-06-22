@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>微信读书阅读地图</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202124;
+      --muted: #687076;
+      --line: #d7dde2;
+      --paper: #f5f7f9;
+      --panel: #ffffff;
+      --teal: #167f7a;
+      --rust: #b75f37;
+      --indigo: #4c5da8;
+      --gold: #b78922;
+      --rose: #a33e5d;
+      --green: #487a4b;
+      --shadow: 0 18px 50px rgba(34, 40, 49, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid var(--line);
+      background: rgba(245, 247, 249, 0.92);
+      backdrop-filter: blur(16px);
+    }
+
+    .topbar-inner {
+      width: min(1200px, calc(100% - 32px));
+      margin: 0 auto;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #fff 0 48%, #eaf0ef 48% 100%);
+      flex: 0 0 auto;
+    }
+
+    .brand-mark::before {
+      content: "";
+      width: 14px;
+      height: 18px;
+      border-left: 3px solid var(--teal);
+      border-right: 3px solid var(--rust);
+      border-radius: 2px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.1;
+      font-weight: 760;
+      overflow-wrap: anywhere;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .nav {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      overflow-x: auto;
+      padding: 8px 0;
+    }
+
+    .nav a {
+      color: var(--ink);
+      text-decoration: none;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .nav a:hover {
+      border-color: var(--line);
+      background: #fff;
+    }
+
+    main {
+      width: min(1200px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 56px;
+    }
+
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+      gap: 16px;
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel.pad {
+      padding: 18px;
+    }
+
+    .headline {
+      display: grid;
+      gap: 18px;
+      align-content: space-between;
+      min-height: 300px;
+      border-left: 8px solid var(--teal);
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .headline h2 {
+      margin: 0;
+      max-width: 760px;
+      font-size: 32px;
+      line-height: 1.16;
+      font-weight: 820;
+    }
+
+    .headline .summary {
+      margin: 12px 0 0;
+      max-width: 740px;
+      color: #3f474d;
+      font-size: 15px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfcfd;
+      min-height: 96px;
+    }
+
+    .metric b {
+      display: block;
+      font-size: 24px;
+      line-height: 1.1;
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .portrait {
+      display: grid;
+      gap: 12px;
+      min-height: 300px;
+    }
+
+    .portrait-row {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .portrait-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .portrait-row strong {
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .portrait-row p {
+      margin: 0;
+      color: #384148;
+      font-size: 13px;
+    }
+
+    section {
+      margin-top: 22px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: end;
+      margin: 0 0 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+
+    .section-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .grid-two {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .chart-frame {
+      padding: 12px 14px 8px;
+      min-height: 340px;
+    }
+
+    .chart-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .svg-chart {
+      width: 100%;
+      height: 290px;
+      display: block;
+      overflow: visible;
+    }
+
+    .axis text,
+    .chart-label {
+      fill: #5d666d;
+      font-size: 11px;
+    }
+
+    .bar {
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .bar:hover {
+      opacity: 0.78;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--teal);
+      flex: 0 0 auto;
+    }
+
+    .year-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .year-selector button {
+      min-width: 58px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      padding: 7px 9px;
+      cursor: pointer;
+    }
+
+    .year-selector button[aria-pressed="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    .year-detail {
+      display: grid;
+      gap: 14px;
+    }
+
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .detail-header h3 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .detail-header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mini-stat {
+      background: #f8fafb;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .mini-stat strong {
+      display: block;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .mini-stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .book-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .book-item {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: start;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfd;
+    }
+
+    .rank {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: #e8f2f1;
+      color: var(--teal);
+      font-weight: 760;
+      font-size: 13px;
+    }
+
+    .book-item h4 {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .book-item p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .time-pill {
+      white-space: nowrap;
+      border-radius: 6px;
+      background: #f4ebe5;
+      color: var(--rust);
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 760;
+    }
+
+    .heatmap {
+      overflow-x: auto;
+      padding: 14px;
+    }
+
+    .heatmap-grid {
+      min-width: 820px;
+      display: grid;
+      grid-template-columns: 70px repeat(8, minmax(86px, 1fr));
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .heat-cell {
+      min-height: 54px;
+      border-radius: 6px;
+      border: 1px solid rgba(32, 33, 36, 0.07);
+      display: grid;
+      align-content: center;
+      padding: 7px;
+      font-size: 12px;
+      color: #15201f;
+    }
+
+    .heat-head {
+      background: #eef2f4;
+      color: #4f5960;
+      font-weight: 760;
+      min-height: 38px;
+    }
+
+    .heat-year {
+      background: #fff;
+      font-weight: 760;
+      color: var(--ink);
+    }
+
+    .heat-value {
+      display: block;
+      margin-top: 2px;
+      color: rgba(20, 25, 28, 0.72);
+      font-size: 11px;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 70px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      position: relative;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: 34px;
+      top: 28px;
+      bottom: -18px;
+      width: 2px;
+      background: var(--line);
+    }
+
+    .timeline-item:last-child::before {
+      display: none;
+    }
+
+    .timeline-year {
+      position: relative;
+      z-index: 1;
+      width: 68px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      background: var(--ink);
+      color: #fff;
+      font-weight: 780;
+      font-size: 13px;
+    }
+
+    .timeline-body {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+    }
+
+    .timeline-body h3 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .timeline-body p {
+      margin: 6px 0 0;
+      color: #495259;
+      font-size: 13px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .tag {
+      border-radius: 6px;
+      background: #eef2f4;
+      color: #4f5960;
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .insight {
+      border-left: 4px solid var(--indigo);
+      min-height: 170px;
+    }
+
+    .insight:nth-child(2) {
+      border-left-color: var(--rust);
+    }
+
+    .insight:nth-child(3) {
+      border-left-color: var(--teal);
+    }
+
+    .insight:nth-child(4) {
+      border-left-color: var(--gold);
+    }
+
+    .insight h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      line-height: 1.3;
+    }
+
+    .insight p {
+      margin: 0;
+      color: #465059;
+      font-size: 13px;
+    }
+
+    .filterbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .filterbar input {
+      width: min(100%, 340px);
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      padding: 0 11px;
+      color: var(--ink);
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 24px 0 0;
+    }
+
+    @media (max-width: 920px) {
+      .topbar-inner {
+        align-items: start;
+        flex-direction: column;
+        padding: 10px 0;
+      }
+
+      .intro,
+      .grid-two {
+        grid-template-columns: 1fr;
+      }
+
+      .headline {
+        min-height: auto;
+      }
+
+      .metric-grid,
+      .stat-row,
+      .insight-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      .topbar-inner,
+      main {
+        width: min(100% - 20px, 1200px);
+      }
+
+      .headline h2 {
+        font-size: 24px;
+      }
+
+      .metric-grid,
+      .stat-row,
+      .insight-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .book-item {
+        grid-template-columns: 30px minmax(0, 1fr);
+      }
+
+      .time-pill {
+        grid-column: 2;
+        width: max-content;
+      }
+
+      .portrait-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+
+    @media print {
+      .topbar {
+        position: static;
+      }
+
+      .panel {
+        box-shadow: none;
+      }
+
+      .nav,
+      .year-selector,
+      .filterbar input {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <h1>微信读书阅读地图</h1>
+            <p>2018-2026 · 阅读偏好、年度代表书与行为画像</p>
+          </div>
+        </div>
+        <nav class="nav" aria-label="页面导航">
+          <a href="#trend">趋势</a>
+          <a href="#year">年度</a>
+          <a href="#preference">偏好</a>
+          <a href="#books">长读书单</a>
+          <a href="#mind">阅读心理</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro" aria-label="总览">
+        <div class="panel pad headline">
+          <div>
+            <p class="eyebrow">总览画像</p>
+            <h2>你的阅读主线，是从故事与现实观察，逐步走向人物、组织、技术和复杂系统。</h2>
+            <p class="summary">数据里最稳定的底层兴趣不是单一品类，而是“人如何在复杂世界里行动”。文学和史诗提供情绪与世界，传记和商业科技提供模型与方法。</p>
+          </div>
+          <div class="metric-grid" id="metrics"></div>
+        </div>
+
+        <aside class="panel pad portrait" aria-label="阅读画像">
+          <div class="portrait-row">
+            <strong>核心偏好</strong>
+            <p>人物传记、经济理财、文学三类几乎打平，说明你同时需要真实人物、现实方法和叙事密度。</p>
+          </div>
+          <div class="portrait-row">
+            <strong>阅读时段</strong>
+            <p>偏好下午与深夜阅读，像是把阅读放在工作判断之后，也放在私人思考时间里。</p>
+          </div>
+          <div class="portrait-row">
+            <strong>文本/听书</strong>
+            <p>总阅读中约 76% 是文字阅读，2025 后听书比例明显增加，阅读开始进入通勤或伴随式场景。</p>
+          </div>
+          <div class="portrait-row">
+            <strong>行为特征</strong>
+            <p>读过多、读完少，不像浅尝辄止，更像问题驱动：找到当前要的答案后就切换。</p>
+          </div>
+        </aside>
+      </section>
+
+      <section id="trend">
+        <div class="section-head">
+          <div>
+            <h2>年度阅读趋势</h2>
+            <p>2024 和 2025 是高强度阶段，2026 数据截至 6 月 22 日。</p>
+          </div>
+        </div>
+        <div class="grid-two">
+          <div class="panel chart-frame">
+            <div class="chart-title">
+              <span>阅读时长 · 小时</span>
+              <span>柱高越高，年度投入越重</span>
+            </div>
+            <svg id="hoursChart" class="svg-chart" role="img" aria-label="年度阅读时长柱状图"></svg>
+            <div class="legend">
+              <span class="legend-item"><span class="dot"></span>阅读时长</span>
+              <span class="legend-item"><span class="dot" style="background: var(--rust)"></span>读完率</span>
+            </div>
+          </div>
+          <div class="panel chart-frame">
+            <div class="chart-title">
+              <span>读过、读完、笔记</span>
+              <span>完成率反映阶段性阅读方式</span>
+            </div>
+            <svg id="booksChart" class="svg-chart" role="img" aria-label="年度读书数量和笔记图"></svg>
+          </div>
+        </div>
+      </section>
+
+      <section id="year">
+        <div class="section-head">
+          <div>
+            <h2>年度档案</h2>
+            <p>选择年份查看代表书、最长阅读书和当年偏好。</p>
+          </div>
+          <div class="year-selector" id="yearSelector" aria-label="选择年份"></div>
+        </div>
+        <div class="grid-two">
+          <div class="panel pad year-detail" id="yearDetail"></div>
+          <div class="panel pad">
+            <h2 style="margin:0 0 12px;font-size:18px;">代表书时间线</h2>
+            <div class="timeline" id="timeline"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="preference">
+        <div class="section-head">
+          <div>
+            <h2>偏好迁移矩阵</h2>
+            <p>颜色深浅表示该类在当年的阅读时长，空白代表没有显著数据。</p>
+          </div>
+        </div>
+        <div class="panel heatmap">
+          <div class="heatmap-grid" id="heatmap"></div>
+        </div>
+      </section>
+
+      <section id="books">
+        <div class="section-head">
+          <div>
+            <h2>最长阅读书单</h2>
+            <p>这些书占据了你的深读时间，也是理解偏好的关键证据。</p>
+          </div>
+        </div>
+        <div class="panel pad">
+          <div class="filterbar">
+            <strong id="bookCountText">总榜 Top 10</strong>
+            <input id="bookSearch" type="search" placeholder="按书名、作者、标签搜索">
+          </div>
+          <ul class="book-list" id="allBooks"></ul>
+        </div>
+      </section>
+
+      <section id="mind">
+        <div class="section-head">
+          <div>
+            <h2>阅读心理分析</h2>
+            <p>以下是从阅读行为推断出的倾向，不是医学或人格诊断。</p>
+          </div>
+        </div>
+        <div class="insight-grid" id="insights"></div>
+        <p class="footer-note">数据来源：微信读书 Agent API Gateway，提取时间 2026-06-22 15:28。2023 年年度最长书因年度接口缺失，使用月度排行聚合补全。</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const data = {
+      generatedAt: "2026-06-22T15:28:02.398508+08:00",
+      overall: {
+        hours: 431.8,
+        timeText: "431小时47分钟",
+        readDays: 714,
+        booksRead: 139,
+        booksFinished: 20,
+        notes: 109,
+        preferTimeWord: "偏好下午与深夜阅读",
+        readRate: 76,
+        textRead: "328小时15分钟",
+        listen: "103小时31分钟",
+        topCategories: [
+          { name: "人物传记", hours: 102.7, time: "102小时42分钟", count: 16 },
+          { name: "经济理财", hours: 101.0, time: "100小时58分钟", count: 16 },
+          { name: "文学", hours: 100.1, time: "100小时8分钟", count: 29 },
+          { name: "影视原著", hours: 58.1, time: "58小时3分钟", count: 14 },
+          { name: "玄幻小说", hours: 47.5, time: "47小时29分钟", count: 6 },
+          { name: "科幻小说", hours: 41.0, time: "40小时59分钟", count: 11 },
+          { name: "历史", hours: 24.0, time: "24小时0分钟", count: 5 },
+          { name: "社会小说", hours: 19.2, time: "19小时14分钟", count: 8 }
+        ],
+        topLongestBooks: [
+          { title: "史蒂夫·乔布斯传（修订版）", author: "沃尔特·艾萨克森", hours: 28.8, time: "28小时48分钟", tags: [] },
+          { title: "西游记（人民文学版）", author: "[明]吴承恩", hours: 23.5, time: "23小时31分钟", tags: [] },
+          { title: "十年一觉电影梦：李安传", author: "张靓蓓 李安", hours: 22.9, time: "22小时51分钟", tags: ["笔记最多"] },
+          { title: "冰与火之歌（全五卷｜美剧《权力的游戏》原著）", author: "乔治·R.R.马丁", hours: 18.2, time: "18小时9分钟", tags: ["单日阅读最久"] },
+          { title: "奥尔特曼传", author: "周恒星", hours: 18.1, time: "18小时5分钟", tags: [] },
+          { title: "二手时间", author: "S.A.阿列克谢耶维奇", hours: 16.6, time: "16小时34分钟", tags: [] },
+          { title: "火星人马斯克的地球创业游戏", author: "一苒 孟路", hours: 16.3, time: "16小时18分钟", tags: [] },
+          { title: "刘以鬯经典：酒徒，对倒，寺内", author: "刘以鬯 梅子", hours: 13.9, time: "13小时53分钟", tags: [] },
+          { title: "血与火：坦格利安王朝史（第一卷）", author: "乔治·R.R.马丁", hours: 13.8, time: "13小时46分钟", tags: [] },
+          { title: "冰与火之歌卷一：权力的游戏（合集）", author: "乔治·R.R.马丁", hours: 13.5, time: "13小时29分钟", tags: [] }
+        ]
+      },
+      years: [
+        {
+          year: 2018, hours: 16.8, timeText: "16小时49分钟", readDays: 17, avgText: "2分钟", booksRead: 21, booksFinished: 2, finishRate: 9.5, notes: 18, preference: "偏好阅读文学",
+          representative: { title: "看见", author: "柴静", reason: "笔记最多，也是单日阅读最久，代表早期现实观察与表达欲。" },
+          topCategories: [
+            { name: "文学", hours: 11.0, time: "10小时58分钟", count: 2 },
+            { name: "人物传记", hours: 3.7, time: "3小时44分钟", count: 2 },
+            { name: "影视原著", hours: 1.5, time: "1小时30分钟", count: 2 },
+            { name: "科幻小说", hours: 1.0, time: "1小时0分钟", count: 1 },
+            { name: "情感小说", hours: 0.5, time: "30分钟", count: 1 }
+          ],
+          longestBooks: [
+            { title: "给青年编剧的信", author: "宋方金", hours: 5.8, time: "5小时48分钟", tags: [] },
+            { title: "看见", author: "柴静", hours: 5.1, time: "5小时7分钟", tags: ["笔记最多", "单日阅读最久"] },
+            { title: "库里传：洪荒之神", author: "阿飞", hours: 2.0, time: "2小时1分钟", tags: [] }
+          ]
+        },
+        {
+          year: 2019, hours: 29.6, timeText: "29小时38分钟", readDays: 57, avgText: "4分钟", booksRead: 35, booksFinished: 2, finishRate: 5.7, notes: 22, preference: "偏好阅读影视原著",
+          representative: { title: "三体全集（全三册）", author: "刘慈欣", reason: "笔记最多、单日阅读最久，开启科幻和宏大叙事偏好。" },
+          topCategories: [
+            { name: "影视原著", hours: 14.5, time: "14小时30分钟", count: 2 },
+            { name: "科幻小说", hours: 10.6, time: "10小时35分钟", count: 2 },
+            { name: "教育学习", hours: 5.1, time: "5小时7分钟", count: 1 },
+            { name: "哲学宗教", hours: 5.0, time: "5小时1分钟", count: 1 },
+            { name: "文学", hours: 3.4, time: "3小时23分钟", count: 4 }
+          ],
+          longestBooks: [
+            { title: "三体全集（全三册）", author: "刘慈欣", hours: 9.4, time: "9小时22分钟", tags: ["笔记最多", "单日阅读最久"] },
+            { title: "星际穿越=Interstellar（大电影双语阅读）", author: "华纳兄弟娱乐公司", hours: 5.1, time: "5小时6分钟", tags: [] },
+            { title: "千面英雄", author: "约瑟夫·坎贝尔", hours: 5.0, time: "5小时0分钟", tags: [] }
+          ]
+        },
+        {
+          year: 2020, hours: 2.5, timeText: "2小时29分钟", readDays: 33, avgText: "0分钟", booksRead: 22, booksFinished: 0, finishRate: 0, notes: 1, preference: "偏好阅读哲学宗教",
+          representative: { title: "公众号/短内容", author: "", reason: "全年长书数据不足，阅读更碎片化，像低频过渡期。" },
+          topCategories: [
+            { name: "哲学宗教", hours: 0.03, time: "1分钟", count: 1 },
+            { name: "科学技术", hours: 0.01, time: "0分钟", count: 1 }
+          ],
+          longestBooks: [
+            { title: "公众号短内容", author: "公众号", hours: 0.2, time: "14分钟", tags: [] },
+            { title: "在家看电影", author: "公众号", hours: 0.2, time: "10分钟", tags: ["单日阅读最久"] }
+          ]
+        },
+        {
+          year: 2021, hours: 14.8, timeText: "14小时47分钟", readDays: 24, avgText: "2分钟", booksRead: 29, booksFinished: 1, finishRate: 3.4, notes: 5, preference: "偏好阅读文学",
+          representative: { title: "鼠疫", author: "[法]加缪", reason: "当年最长阅读书，显示文学与现实处境的连接。" },
+          topCategories: [
+            { name: "文学", hours: 6.0, time: "6小时2分钟", count: 4 },
+            { name: "人物传记", hours: 2.3, time: "2小时19分钟", count: 1 },
+            { name: "科幻小说", hours: 2.0, time: "2小时2分钟", count: 2 },
+            { name: "悬疑推理", hours: 2.0, time: "1小时58分钟", count: 1 },
+            { name: "治愈小说", hours: 1.8, time: "1小时47分钟", count: 1 }
+          ],
+          longestBooks: [
+            { title: "鼠疫", author: "[法]加缪", hours: 3.0, time: "2小时59分钟", tags: [] },
+            { title: "我是刘慈欣", author: "杜学文", hours: 2.3, time: "2小时19分钟", tags: ["单日阅读最久"] },
+            { title: "夏天、烟火和我的尸体", author: "[日]乙一", hours: 2.0, time: "1小时59分钟", tags: [] }
+          ]
+        },
+        {
+          year: 2022, hours: 2.9, timeText: "2小时52分钟", readDays: 5, avgText: "0分钟", booksRead: 16, booksFinished: 0, finishRate: 0, notes: 0, preference: "偏好阅读文学", readRate: 86, textRead: "2小时52分钟", listen: "27分钟",
+          representative: { title: "我的天才女友", author: "埃莱娜·费兰特", reason: "当年最长阅读书，代表女性叙事和关系经验。" },
+          topCategories: [
+            { name: "文学", hours: 2.8, time: "2小时50分钟", count: 2 },
+            { name: "影视原著", hours: 2.8, time: "2小时50分钟", count: 2 },
+            { name: "女性小说", hours: 2.7, time: "2小时41分钟", count: 1 },
+            { name: "童书", hours: 0.2, time: "9分钟", count: 1 }
+          ],
+          longestBooks: [
+            { title: "我的天才女友（HBO同名热剧原著）", author: "埃莱娜·费兰特", hours: 2.7, time: "2小时41分钟", tags: ["单日阅读最久"] },
+            { title: "小妇人（经典译林）", author: "奥尔科特", hours: 0.2, time: "9分钟", tags: [] }
+          ]
+        },
+        {
+          year: 2023, hours: 32.5, timeText: "32小时31分钟", readDays: 43, avgText: "5分钟", booksRead: 29, booksFinished: 1, finishRate: 3.4, notes: 5, preference: "偏好阅读",
+          representative: { title: "冰与火之歌卷一：权力的游戏（合集）", author: "乔治·R.R.马丁", reason: "月度聚合最长，代表大叙事和权力结构兴趣回潮。" },
+          topCategories: [
+            { name: "玄幻小说", hours: 12.3, time: "12小时17分钟", count: 3 },
+            { name: "影视原著", hours: 12.3, time: "12小时17分钟", count: 3 },
+            { name: "历史", hours: 10.4, time: "10小时24分钟", count: 3 },
+            { name: "人物传记", hours: 5.0, time: "5小时1分钟", count: 2 },
+            { name: "艺术", hours: 4.7, time: "4小时42分钟", count: 2 }
+          ],
+          longestBooks: [
+            { title: "冰与火之歌卷一：权力的游戏（合集）", author: "乔治·R.R.马丁", hours: 12.3, time: "12小时16分钟", tags: ["单日阅读最久"] },
+            { title: "武则天", author: "蒙曼", hours: 5.0, time: "5小时1分钟", tags: ["单日阅读最久"] },
+            { title: "奉俊昊的全部瞬间：从《寄生虫》到《绑架门口狗》", author: "李东振", hours: 4.7, time: "4小时42分钟", tags: ["单日阅读最久"] },
+            { title: "明朝那些事儿（全集）", author: "当年明月", hours: 4.2, time: "4小时13分钟", tags: ["单日阅读最久"] }
+          ]
+        },
+        {
+          year: 2024, hours: 149.4, timeText: "149小时23分钟", readDays: 177, avgText: "24分钟", booksRead: 51, booksFinished: 8, finishRate: 15.7, notes: 48, preference: "偏好阅读文学", readRate: 78, textRead: "119小时28分钟", listen: "32小时40分钟",
+          representative: { title: "十年一觉电影梦：李安传", author: "张靓蓓 李安", reason: "笔记最多、单日阅读最久，代表创作者人生与方法论。" },
+          topCategories: [
+            { name: "文学", hours: 50.9, time: "50小时56分钟", count: 15 },
+            { name: "人物传记", hours: 39.0, time: "39小时3分钟", count: 4 },
+            { name: "经济理财", hours: 23.9, time: "23小时51分钟", count: 3 },
+            { name: "纪实小说", hours: 16.6, time: "16小时33分钟", count: 1 },
+            { name: "玄幻小说", hours: 15.4, time: "15小时25分钟", count: 4 }
+          ],
+          longestBooks: [
+            { title: "西游记（人民文学版）", author: "[明]吴承恩", hours: 23.4, time: "23小时23分钟", tags: [] },
+            { title: "十年一觉电影梦：李安传", author: "张靓蓓 李安", hours: 22.9, time: "22小时51分钟", tags: ["笔记最多", "单日阅读最久"] },
+            { title: "二手时间", author: "S.A.阿列克谢耶维奇", hours: 16.6, time: "16小时34分钟", tags: [] },
+            { title: "史蒂夫·乔布斯传（修订版）", author: "沃尔特·艾萨克森", hours: 15.8, time: "15小时47分钟", tags: [] },
+            { title: "血与火：坦格利安王朝史（第一卷）", author: "乔治·R.R.马丁", hours: 13.5, time: "13小时30分钟", tags: [] }
+          ]
+        },
+        {
+          year: 2025, hours: 140.7, timeText: "140小时39分钟", readDays: 138, avgText: "23分钟", booksRead: 49, booksFinished: 4, finishRate: 8.2, notes: 7, preference: "偏好阅读经济理财", readRate: 54, textRead: "93小时24分钟", listen: "77小时10分钟",
+          representative: { title: "奥尔特曼传", author: "周恒星", reason: "科技人物与 AI 时代转向的标志，和马斯克、谷歌、雷军形成同一主题群。" },
+          topCategories: [
+            { name: "经济理财", hours: 76.2, time: "76小时10分钟", count: 13 },
+            { name: "人物传记", hours: 49.4, time: "49小时26分钟", count: 8 },
+            { name: "文学", hours: 23.0, time: "22小时58分钟", count: 8 },
+            { name: "影视原著", hours: 22.4, time: "22小时22分钟", count: 4 },
+            { name: "玄幻小说", hours: 19.7, time: "19小时40分钟", count: 4 }
+          ],
+          longestBooks: [
+            { title: "冰与火之歌（全五卷｜美剧《权力的游戏》原著）", author: "乔治·R.R.马丁", hours: 18.1, time: "18小时7分钟", tags: ["单日阅读最久"] },
+            { title: "奥尔特曼传", author: "周恒星", hours: 17.5, time: "17小时27分钟", tags: [] },
+            { title: "火星人马斯克的地球创业游戏", author: "一苒 孟路", hours: 16.3, time: "16小时18分钟", tags: [] },
+            { title: "刘以鬯经典：酒徒，对倒，寺内", author: "刘以鬯 梅子", hours: 13.8, time: "13小时47分钟", tags: [] },
+            { title: "史蒂夫·乔布斯传（修订版）", author: "沃尔特·艾萨克森", hours: 13.0, time: "12小时59分钟", tags: [] }
+          ]
+        },
+        {
+          year: 2026, hours: 35.3, timeText: "35小时20分钟", readDays: 21, avgText: "12分钟", booksRead: 11, booksFinished: 2, finishRate: 18.2, notes: 1, preference: "偏好阅读科幻小说", readRate: 20, textRead: "12小时11分钟", listen: "47小时14分钟",
+          representative: { title: "“安德的游戏”三部曲", author: "奥森·斯科特·卡德", reason: "当年最长阅读书，科幻与智能/战略思考重新合流。" },
+          topCategories: [
+            { name: "科幻小说", hours: 22.6, time: "22小时33分钟", count: 4 },
+            { name: "计算机", hours: 6.8, time: "6小时45分钟", count: 3 },
+            { name: "人物传记", hours: 3.0, time: "3小时0分钟", count: 2 },
+            { name: "文学", hours: 2.5, time: "2小时27分钟", count: 1 },
+            { name: "社会小说", hours: 2.5, time: "2小时27分钟", count: 1 }
+          ],
+          longestBooks: [
+            { title: "“安德的游戏”三部曲", author: "奥森·斯科特·卡德", hours: 11.0, time: "11小时1分钟", tags: ["单日阅读最久"] },
+            { title: "安德的游戏", author: "奥森·斯科特·卡德", hours: 9.3, time: "9小时17分钟", tags: [] },
+            { title: "天才与算法：人脑与AI的数学思维", author: "马库斯·杜·索托伊", hours: 5.7, time: "5小时40分钟", tags: [] },
+            { title: "理性的疯狂梦", author: "本哈明·拉巴图特", hours: 2.5, time: "2小时27分钟", tags: [] },
+            { title: "我看见的世界：李飞飞自传", author: "李飞飞", hours: 2.4, time: "2小时23分钟", tags: [] }
+          ]
+        }
+      ],
+      insights: [
+        { title: "从兴趣阅读到系统阅读", body: "早期的文学、影视与科幻偏好，逐渐转向人物传记、商业科技、组织与时代变迁。你不是只追求情节，而是在读“人如何做选择”。" },
+        { title: "2024 是深读拐点", body: "2024 年阅读时长和笔记都显著升高，长篇经典、创作者传记、纪实文学同时出现，说明阅读从消遣转为理解复杂现实的工具。" },
+        { title: "2025-2026 转向 AI 与现实生产力", body: "奥尔特曼、马斯克、谷歌、雷军、李飞飞和算法类书籍集中出现，显示你开始把阅读和工作判断、行业趋势、生产方式联系起来。" },
+        { title: "完成率低不等于浅读", body: "读过 139 本、读完 20 本，说明你是问题驱动型阅读：书只要回答了阶段性问题，就可能停止；真正击中的书会沉浸、复读、记笔记。" }
+      ]
+    };
+
+    const colors = ["#167f7a", "#b75f37", "#4c5da8", "#b78922", "#a33e5d", "#487a4b", "#6f5b9a", "#7d6a55"];
+    const categories = ["文学", "人物传记", "经济理财", "影视原著", "科幻小说", "玄幻小说", "历史", "计算机"];
+    let selectedYear = 2026;
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[ch]));
+    }
+
+    function renderMetrics() {
+      const metrics = [
+        ["总阅读", data.overall.timeText],
+        ["阅读天数", `${data.overall.readDays} 天`],
+        ["读过/读完", `${data.overall.booksRead} / ${data.overall.booksFinished} 本`],
+        ["笔记", `${data.overall.notes} 条`]
+      ];
+      document.getElementById("metrics").innerHTML = metrics.map(([label, value]) => `
+        <div class="metric"><b>${escapeHtml(value)}</b><span>${escapeHtml(label)}</span></div>
+      `).join("");
+    }
+
+    function makeSvg(tag, attrs = {}) {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+      return node;
+    }
+
+    function renderHoursChart() {
+      const svg = document.getElementById("hoursChart");
+      svg.innerHTML = "";
+      const w = 760, h = 290, pad = { top: 22, right: 24, bottom: 44, left: 46 };
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const max = Math.max(...data.years.map(y => y.hours)) * 1.15;
+      const innerW = w - pad.left - pad.right;
+      const innerH = h - pad.top - pad.bottom;
+      const bw = innerW / data.years.length * 0.58;
+      const gap = innerW / data.years.length;
+
+      [0, 50, 100, 150].forEach(tick => {
+        const y = pad.top + innerH - tick / max * innerH;
+        svg.appendChild(makeSvg("line", { x1: pad.left, x2: w - pad.right, y1: y, y2: y, stroke: "#e3e8ec", "stroke-width": 1 }));
+        const text = makeSvg("text", { x: 10, y: y + 4, class: "chart-label" });
+        text.textContent = tick;
+        svg.appendChild(text);
+      });
+
+      data.years.forEach((item, i) => {
+        const x = pad.left + i * gap + (gap - bw) / 2;
+        const barH = item.hours / max * innerH;
+        const y = pad.top + innerH - barH;
+        svg.appendChild(makeSvg("rect", {
+          x, y, width: bw, height: Math.max(2, barH), rx: 5, fill: i >= 6 ? "#167f7a" : "#4c5da8", class: "bar"
+        }));
+        const label = makeSvg("text", { x: x + bw / 2, y: h - 18, "text-anchor": "middle", class: "chart-label" });
+        label.textContent = item.year;
+        svg.appendChild(label);
+        const value = makeSvg("text", { x: x + bw / 2, y: y - 7, "text-anchor": "middle", class: "chart-label" });
+        value.textContent = item.hours;
+        svg.appendChild(value);
+        const rateY = pad.top + innerH - item.finishRate / 20 * innerH;
+        svg.appendChild(makeSvg("circle", { cx: x + bw / 2, cy: rateY, r: 4, fill: "#b75f37" }));
+      });
+    }
+
+    function renderBooksChart() {
+      const svg = document.getElementById("booksChart");
+      svg.innerHTML = "";
+      const w = 520, h = 290, pad = { top: 22, right: 20, bottom: 46, left: 38 };
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const max = Math.max(...data.years.map(y => y.booksRead), ...data.years.map(y => y.notes)) * 1.2;
+      const innerW = w - pad.left - pad.right;
+      const innerH = h - pad.top - pad.bottom;
+      const group = innerW / data.years.length;
+      const bw = group * 0.22;
+
+      [0, 20, 40, 60].forEach(tick => {
+        const y = pad.top + innerH - tick / max * innerH;
+        svg.appendChild(makeSvg("line", { x1: pad.left, x2: w - pad.right, y1: y, y2: y, stroke: "#e3e8ec", "stroke-width": 1 }));
+        const text = makeSvg("text", { x: 8, y: y + 4, class: "chart-label" });
+        text.textContent = tick;
+        svg.appendChild(text);
+      });
+
+      data.years.forEach((item, i) => {
+        const baseX = pad.left + i * group + group / 2;
+        [
+          [item.booksRead, "#167f7a", -bw - 2],
+          [item.booksFinished, "#b75f37", 0],
+          [item.notes, "#4c5da8", bw + 2]
+        ].forEach(([val, fill, offset]) => {
+          const bh = val / max * innerH;
+          svg.appendChild(makeSvg("rect", { x: baseX + offset, y: pad.top + innerH - bh, width: bw, height: Math.max(1, bh), rx: 3, fill }));
+        });
+        const label = makeSvg("text", { x: baseX, y: h - 18, "text-anchor": "middle", class: "chart-label" });
+        label.textContent = String(item.year).slice(2);
+        svg.appendChild(label);
+      });
+    }
+
+    function renderYearSelector() {
+      const el = document.getElementById("yearSelector");
+      el.innerHTML = data.years.map(y => `
+        <button type="button" data-year="${y.year}" aria-pressed="${y.year === selectedYear}">${y.year}</button>
+      `).join("");
+      el.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedYear = Number(btn.dataset.year);
+          renderYearSelector();
+          renderYearDetail();
+        });
+      });
+    }
+
+    function renderYearDetail() {
+      const year = data.years.find(y => y.year === selectedYear) || data.years[data.years.length - 1];
+      const cats = year.topCategories.map(c => `<span class="tag">${escapeHtml(c.name)} · ${escapeHtml(c.time)}</span>`).join("");
+      const books = year.longestBooks.map((b, index) => `
+        <li class="book-item">
+          <span class="rank">${index + 1}</span>
+          <div>
+            <h4>${escapeHtml(b.title)}</h4>
+            <p>${escapeHtml(b.author || "未知作者")}${b.tags?.length ? ` · ${escapeHtml(b.tags.join(" / "))}` : ""}</p>
+          </div>
+          <span class="time-pill">${escapeHtml(b.time)}</span>
+        </li>
+      `).join("");
+      document.getElementById("yearDetail").innerHTML = `
+        <div class="detail-header">
+          <div>
+            <h3>${year.year}</h3>
+            <p>${escapeHtml(year.preference)} · 代表书：《${escapeHtml(year.representative.title)}》</p>
+          </div>
+          <span class="time-pill">${escapeHtml(year.timeText)}</span>
+        </div>
+        <div class="stat-row">
+          <div class="mini-stat"><strong>${year.readDays}</strong><span>阅读天数</span></div>
+          <div class="mini-stat"><strong>${year.booksRead}</strong><span>读过本数</span></div>
+          <div class="mini-stat"><strong>${year.booksFinished}</strong><span>读完本数</span></div>
+          <div class="mini-stat"><strong>${year.notes}</strong><span>笔记</span></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px;font-size:16px;">年度代表</h3>
+          <p style="margin:0;color:#465059;font-size:14px;">${escapeHtml(year.representative.reason)}</p>
+          <div class="tag-row">${cats}</div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px;font-size:16px;">当年阅读时间最长</h3>
+          <ul class="book-list">${books}</ul>
+        </div>
+      `;
+    }
+
+    function renderTimeline() {
+      document.getElementById("timeline").innerHTML = data.years.map(year => `
+        <article class="timeline-item">
+          <div class="timeline-year">${year.year}</div>
+          <div class="timeline-body">
+            <h3>《${escapeHtml(year.representative.title)}》${year.representative.author ? ` · ${escapeHtml(year.representative.author)}` : ""}</h3>
+            <p>${escapeHtml(year.representative.reason)}</p>
+            <div class="tag-row">
+              <span class="tag">${escapeHtml(year.timeText)}</span>
+              <span class="tag">${escapeHtml(year.preference)}</span>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderHeatmap() {
+      const max = Math.max(...data.years.flatMap(y => categories.map(cat => y.topCategories.find(c => c.name === cat)?.hours || 0)));
+      const cells = [`<div class="heat-cell heat-head"></div>`, ...categories.map(c => `<div class="heat-cell heat-head">${escapeHtml(c)}</div>`)];
+      data.years.forEach(year => {
+        cells.push(`<div class="heat-cell heat-year">${year.year}</div>`);
+        categories.forEach((cat, i) => {
+          const item = year.topCategories.find(c => c.name === cat);
+          const value = item?.hours || 0;
+          const alpha = value ? 0.14 + value / max * 0.7 : 0;
+          const bg = value ? `rgba(22, 127, 122, ${alpha.toFixed(3)})` : "#f6f8f9";
+          cells.push(`
+            <div class="heat-cell" style="background:${bg}">
+              ${value ? `${escapeHtml(item.time)}<span class="heat-value">${item.count} 本</span>` : `<span class="heat-value">-</span>`}
+            </div>
+          `);
+        });
+      });
+      document.getElementById("heatmap").innerHTML = cells.join("");
+    }
+
+    function renderAllBooks(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const books = data.overall.topLongestBooks.filter(book => {
+        const haystack = [book.title, book.author, ...(book.tags || [])].join(" ").toLowerCase();
+        return !q || haystack.includes(q);
+      });
+      document.getElementById("bookCountText").textContent = q ? `匹配 ${books.length} 本` : "总榜 Top 10";
+      document.getElementById("allBooks").innerHTML = books.map((book, index) => `
+        <li class="book-item">
+          <span class="rank">${index + 1}</span>
+          <div>
+            <h4>${escapeHtml(book.title)}</h4>
+            <p>${escapeHtml(book.author || "未知作者")}${book.tags?.length ? ` · ${escapeHtml(book.tags.join(" / "))}` : ""}</p>
+          </div>
+          <span class="time-pill">${escapeHtml(book.time)}</span>
+        </li>
+      `).join("");
+    }
+
+    function renderInsights() {
+      document.getElementById("insights").innerHTML = data.insights.map(item => `
+        <article class="panel pad insight">
+          <h3>${escapeHtml(item.title)}</h3>
+          <p>${escapeHtml(item.body)}</p>
+        </article>
+      `).join("");
+    }
+
+    function init() {
+      renderMetrics();
+      renderHoursChart();
+      renderBooksChart();
+      renderYearSelector();
+      renderYearDetail();
+      renderTimeline();
+      renderHeatmap();
+      renderAllBooks();
+      renderInsights();
+      document.getElementById("bookSearch").addEventListener("input", event => renderAllBooks(event.target.value));
+    }
+
+    init();
+  </script>
+</body>
+</html>
